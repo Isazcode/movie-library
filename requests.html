@@ -112,6 +112,8 @@ li .y{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-
 .sug-foot{font-size:11px;color:var(--muted);padding:6px 8px 4px;border:0}
 .back-link{align-self:flex-start;font:600 14px var(--body);color:var(--bulb);text-decoration:none;margin-bottom:6px}
 .back-link:hover{text-decoration:underline}
+.field-err{font-size:12px;font-weight:600;color:var(--bad)}
+input[aria-invalid="true"]{border-color:var(--bad)}
 </style>
 </head>
 <body style="margin:0">
@@ -141,8 +143,9 @@ li .y{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-
       <label for="f-name">Your name
         <input id="f-name" maxlength="60" autocomplete="name">
       </label>
-      <label for="f-email">Your email (optional, for the ETA reply)
-        <input id="f-email" type="email" maxlength="120" autocomplete="email">
+      <label for="f-email">Your email (required, for the ETA reply)
+        <input id="f-email" type="email" required maxlength="120" autocomplete="email" placeholder="you@example.com" aria-describedby="f-email-err">
+        <span class="field-err" id="f-email-err" hidden>Enter a valid email address so Isaz can reply.</span>
       </label>
     </div>
     <button class="btn" id="f-send" type="submit">Send request</button>
@@ -261,6 +264,7 @@ fTitle.addEventListener('blur',()=>setTimeout(closeSug,150));
 
 /* remember name/email on this device */
 const remember=['f-name','f-email'];
+document.getElementById('f-email').addEventListener('input',e=>{ const ok=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e.target.value.trim()); if(ok){document.getElementById('f-email-err').hidden=true;e.target.setAttribute('aria-invalid','false');} });
 remember.forEach(id=>{try{const v=localStorage.getItem(id);if(v)document.getElementById(id).value=v;}catch(e){}});
 
 /* submit to Google Form */
@@ -286,6 +290,10 @@ document.getElementById('form').onsubmit=e=>{
   e.preventDefault();
   const v=formVals();
   if(!v.title){statusEl.textContent='Type the name of the movie or show first.';fTitle.focus();return;}
+  const emEl=document.getElementById('f-email'), emErr=document.getElementById('f-email-err');
+  const emailOk=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.email);
+  emErr.hidden=emailOk; emEl.setAttribute('aria-invalid',emailOk?'false':'true');
+  if(!emailOk){statusEl.textContent='An email address is required to send a request.';emEl.focus();return;}
   const kk=norm(v.title);
   const libHit=INDEX.find(x=>x.k===kk), soonHit=SOON.find(x=>x.k===kk);
   if(libHit){ statusEl.innerHTML=`“${esc(libHit.label)}” is already in the library. <a href="./">Open the library</a>`; return; }
